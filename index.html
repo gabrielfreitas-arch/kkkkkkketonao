@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para My Friend</title>
+    <!-- Fontes Pixeladas e Manuscritas -->
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Patrick+Hand&display=swap" rel="stylesheet">
+    <!-- Biblioteca de Confetes -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        :root {
+            --wood-dark: #5d2e0a;
+            --wood-light: #8b4513;
+            --bg-color: #f0f0f0;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: var(--bg-color);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* --- Estrutura SPA --- */
+        .screen {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            position: absolute;
+            top: 0; left: 0;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .screen.active { display: flex; animation: fadeIn 0.5s ease; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- Tela Inicial --- */
+        #home-screen {
+            background-image: url('kecapa.png');
+            background-size: contain;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-color: black;
+        }
+
+        .title-pixel {
+            font-size: 1.2rem;
+            color: white;
+            text-shadow: 3px 3px 0px #000;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .btn-rpg {
+            background: var(--wood-light);
+            border: 4px solid var(--wood-dark);
+            padding: 15px 35px;
+            color: #f4d03f;
+            cursor: pointer;
+            box-shadow: 0 6px 0 var(--wood-dark);
+            font-family: 'Press Start 2P', cursive;
+            font-size: 0.9rem;
+            transition: 0.1s;
+        }
+        .btn-rpg:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--wood-dark); }
+
+        /* --- Menu Principal --- */
+        #menu-screen { background-color: #ffefba; }
+
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            max-width: 400px;
+        }
+
+        .menu-item {
+            background: white;
+            border: 4px solid #333;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .menu-item:hover { transform: scale(1.05); }
+        .menu-item img { width: 60px; height: 60px; image-rendering: pixelated; margin-bottom: 10px; }
+        .menu-item p { font-size: 8px; color: #333; }
+
+        /* --- Galeria Polaroid --- */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 15px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .polaroid {
+            background: white;
+            padding: 10px 10px 30px 10px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+        }
+        .polaroid img { width: 100%; height: auto; display: block; }
+
+        /* --- Música Vinyl --- */
+        .vinyl-box { text-align: center; }
+        .vinyl {
+            width: 200px; height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #333 30%, #111 100%);
+            border: 5px solid #222;
+            margin: 20px auto;
+            position: relative;
+            animation: spin 4s linear infinite;
+            animation-play-state: paused;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .vinyl::after {
+            content: ''; width: 40px; height: 40px; background: #ffefba; border-radius: 50%;
+        }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        /* --- Carta Modal --- */
+        .letter-content {
+            background: #fff;
+            padding: 30px;
+            border: 5px solid var(--wood-light);
+            max-width: 500px;
+            font-family: 'Patrick Hand', cursive;
+            font-size: 1.4rem;
+            color: #333;
+            line-height: 1.5;
+            text-align: center;
+        }
+
+        /* --- Suspense (Countdown) --- */
+        #count-display { font-size: 4rem; color: #333; }
+        .ke-reveal { width: 90%; max-width: 400px; display: none; }
+
+        /* --- Jogo da Memória --- */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            max-width: 400px;
+        }
+        .card {
+            width: 80px; height: 100px;
+            perspective: 1000px; cursor: pointer;
+        }
+        .card-inner {
+            position: relative; width: 100%; height: 100%;
+            transform-style: preserve-3d; transition: 0.6s;
+        }
+        .card.flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back {
+            position: absolute; width: 100%; height: 100%;
+            backface-visibility: hidden; border-radius: 5px;
+            border: 2px solid #333;
+        }
+        .card-back {
+            background-image: url('uno.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .card-front { transform: rotateY(180deg); background: white; }
+        .card-front img { width: 100%; height: 100%; object-fit: cover; }
+
+        .victory-screen { display: none; text-align: center; }
+        .victory-screen img { width: 250px; margin-bottom: 20px; }
+
+        /* Botão de Voltar padrão */
+        .back-nav { margin-top: 30px; }
+
+        /* Mobile Adjustments */
+        @media (max-width: 450px) {
+            .memory-grid { grid-template-columns: repeat(4, 1fr); }
+            .card { width: 70px; height: 90px; }
+            .title-pixel { font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Áudios Globais -->
+    <audio id="audio-rita" src="rita.mp3" loop></audio>
+    <audio id="audio-kk" src="kk.mp3"></audio>
+
+    <!-- 1. Tela Inicial -->
+    <section id="home-screen" class="screen active">
+        <h1 class="title-pixel">PARA MY YFRIEND</h1>
+        <button class="btn-rpg" onclick="showScreen('menu-screen')">START</button>
+    </section>
+
+    <!-- 2. Menu Principal -->
+    <section id="menu-screen" class="screen">
+        <div class="menu-grid">
+            <div class="menu-item" onclick="showScreen('gallery-screen')">
+                <img src="galeria.png" alt="Galeria">
+                <p>Galeria</p>
+            </div>
+            <div class="menu-item" onclick="showScreen('music-screen')">
+                <img src="musica.png" alt="Música">
+                <p>Música</p>
+            </div>
+            <div class="menu-item" onclick="showScreen('letter-screen')">
+                <img src="carta.png" alt="Carta">
+                <p>Carta</p>
+            </div>
+            <div class="menu-item" onclick="startSuspense()">
+                <img src="pergunta.png" alt="Suspense">
+                <p>Suspense</p>
+            </div>
+            <div class="menu-item" onclick="showScreen('game-screen')">
+                <img src="jogo.png" alt="Jogo">
+                <p>Jogo</p>
+            </div>
+        </div>
+        <button class="btn-rpg back-nav" onclick="showScreen('home-screen')">Voltar</button>
+    </section>
+
+    <!-- 3. Galeria -->
+    <section id="gallery-screen" class="screen" style="background-color: #d1d8e0;">
+        <div class="gallery-grid">
+            <div class="polaroid"><img src="ke11.jpeg"></div>
+            <div class="polaroid"><img src="ke12.jpeg"></div>
+            <div class="polaroid"><img src="ke13.jpeg"></div>
+            <div class="polaroid"><img src="ke14.jpeg"></div>
+            <div class="polaroid"><img src="ke15.jpeg"></div>
+        </div>
+        <button class="btn-rpg back-nav" onclick="showScreen('menu-screen')">Menu</button>
+    </section>
+
+    <!-- 4. Música -->
+    <section id="music-screen" class="screen" style="background-color: #a5d6a7;">
+        <div class="vinyl-box">
+            <div class="vinyl" id="vinyl-disc"></div>
+            <p style="margin: 15px 0; font-size: 10px;">Rita.mp3</p>
+            <button class="btn-rpg" id="play-btn" onclick="toggleMusic()">PLAY</button>
+        </div>
+        <button class="btn-rpg back-nav" onclick="showScreen('menu-screen')">Menu</button>
+    </section>
+
+    <!-- 5. Carta -->
+    <section id="letter-screen" class="screen" style="background-color: #fff9c4;">
+        <div class="letter-content">
+            Sorry irmã kkkkk vamos marcar de jogar um UNO para que a senhora possa me desculpar pelas fotos que sua Irmã Matheus me mandou.
+        </div>
+        <button class="btn-rpg back-nav" onclick="showScreen('menu-screen')">Menu</button>
+    </section>
+
+    <!-- 6. Suspense -->
+    <section id="suspense-screen" class="screen" style="background-color: #000;">
+        <div id="count-display">4</div>
+        <div class="ke-reveal polaroid" id="ke-reveal">
+            <img src="ke1.jpeg" alt="Surpresa">
+        </div>
+        <button class="btn-rpg back-nav" id="btn-suspense-back" style="display:none" onclick="stopSuspense()">Menu</button>
+    </section>
+
+    <!-- 7. Jogo da Memória -->
+    <section id="game-screen" class="screen" style="background-color: #333;">
+        <div id="game-container">
+            <p id="game-timer" style="color: white; margin-bottom: 10px; font-size: 10px;">Memorize...</p>
+            <div class="memory-grid" id="grid"></div>
+        </div>
+        
+        <div class="victory-screen" id="victory-screen">
+            <img src="macaco.png" alt="Vitória">
+            <button class="btn-rpg" onclick="showScreen('menu-screen')">Voltar ao Menu</button>
+        </div>
+        
+        <button class="btn-rpg back-nav" id="game-exit-btn" onclick="showScreen('menu-screen')">Sair</button>
+    </section>
+
+    <script>
+        const audioRita = document.getElementById('audio-rita');
+        const audioKk = document.getElementById('audio-kk');
+        const vinyl = document.getElementById('vinyl-disc');
+        const playBtn = document.getElementById('play-btn');
+
+        // Navegação
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'game-screen') initGame();
+        }
+
+        // Música
+        function toggleMusic() {
+            if (audioRita.paused) {
+                audioRita.play();
+                playBtn.innerText = "PAUSE";
+                vinyl.style.animationPlayState = "running";
+            } else {
+                audioRita.pause();
+                playBtn.innerText = "PLAY";
+                vinyl.style.animationPlayState = "paused";
+            }
+        }
+
+        // Suspense
+        function startSuspense() {
+            showScreen('suspense-screen');
+            audioKk.play();
+            let count = 4;
+            const display = document.getElementById('count-display');
+            const reveal = document.getElementById('ke-reveal');
+            const backBtn = document.getElementById('btn-suspense-back');
+            
+            display.style.display = 'block';
+            display.innerText = count;
+            reveal.style.display = 'none';
+            backBtn.style.display = 'none';
+
+            const timer = setInterval(() => {
+                count--;
+                display.innerText = count;
+                if(count <= 0) {
+                    clearInterval(timer);
+                    display.style.display = 'none';
+                    reveal.style.display = 'block';
+                    backBtn.style.display = 'block';
+                }
+            }, 1000);
+        }
+
+        function stopSuspense() {
+            audioKk.pause();
+            audioKk.currentTime = 0;
+            showScreen('menu-screen');
+        }
+
+        // Jogo da Memória
+        const images = [
+            'ke1.jpeg', 'ke2.jpeg', 'ke3.jpeg', 'ke9.jpeg', 'ke5.jpeg', 
+            'ke11.jpeg', 'ke12.jpeg', 'ke13.jpeg', 'ke14.jpeg', 'ke15.jpeg'
+        ];
+        let cardPairs = [...images, ...images];
+        let firstCard, secondCard;
+        let lockBoard = false;
+        let matchedCount = 0;
+
+        function shuffle(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            // Evitar cartas iguais adjacentes (tentativa simples)
+            for (let i = 0; i < array.length - 1; i++) {
+                if(array[i] === array[i+1]) {
+                    const swapIdx = (i + 2) % array.length;
+                    [array[i+1], array[swapIdx]] = [array[swapIdx], array[i+1]];
+                }
+            }
+            return array;
+        }
+
+        function initGame() {
+            const grid = document.getElementById('grid');
+            const victory = document.getElementById('victory-screen');
+            const container = document.getElementById('game-container');
+            const exitBtn = document.getElementById('game-exit-btn');
+            const timerMsg = document.getElementById('game-timer');
+
+            grid.innerHTML = '';
+            victory.style.display = 'none';
+            container.style.display = 'block';
+            exitBtn.style.display = 'block';
+            matchedCount = 0;
+            lockBoard = true;
+
+            const shuffled = shuffle([...cardPairs]);
+            shuffled.forEach(img => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-back"></div>
+                        <div class="card-front"><img src="${img}"></div>
+                    </div>
+                `;
+                card.dataset.img = img;
+                grid.appendChild(card);
+            });
+
+            // Mostrar cartas por 5 segundos
+            document.querySelectorAll('.card').forEach(c => c.classList.add('flipped'));
+            timerMsg.innerText = "Memorize...";
+
+            setTimeout(() => {
+                document.querySelectorAll('.card').forEach(c => {
+                    c.classList.remove('flipped');
+                    c.addEventListener('click', flipCard);
+                });
+                timerMsg.innerText = "Sua vez!";
+                lockBoard = false;
+            }, 5000);
+        }
+
+        function flipCard() {
+            if (lockBoard || this === firstCard) return;
+            this.classList.add('flipped');
+
+            if (!firstCard) {
+                firstCard = this;
+                return;
+            }
+
+            secondCard = this;
+            checkMatch();
+        }
+
+        function checkMatch() {
+            let isMatch = firstCard.dataset.img === secondCard.dataset.img;
+            isMatch ? disableCards() : unflipCards();
+        }
+
+        function disableCards() {
+            matchedCount++;
+            firstCard.removeEventListener('click', flipCard);
+            secondCard.removeEventListener('click', flipCard);
+            resetBoard();
+            if(matchedCount === images.length) {
+                setTimeout(showVictory, 500);
+            }
+        }
+
+        function unflipCards() {
+            lockBoard = true;
+            setTimeout(() => {
+                firstCard.classList.remove('flipped');
+                secondCard.classList.remove('flipped');
+                resetBoard();
+            }, 1000);
+        }
+
+        function resetBoard() {
+            [firstCard, secondCard] = [null, null];
+            [lockBoard] = [false];
+        }
+
+        function showVictory() {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            document.getElementById('game-container').style.display = 'none';
+            document.getElementById('game-exit-btn').style.display = 'none';
+            document.getElementById('victory-screen').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
